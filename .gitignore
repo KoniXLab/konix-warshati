@@ -1,0 +1,12 @@
+node_modules/
+dist/
+target/
+.agents/
+.claude/
+.scratch/
+*.zip
+db-secret.json
+*.keystore
+signing.properties
+.env
+.env.*

@@ -1,0 +1,29 @@
+[package]
+name = "konix-warshati"
+version = "0.1.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+postgres = { version = "0.19", features = ["with-serde_json-1"] }
+sha2 = "0.10"
+base64 = "0.22"
+zip = { version = "2", features = ["deflate", "aes-crypto"] }
+tauri-plugin-dialog = "2"
+# Single-instance lock: second launch focuses the running window instead
+# of starting a second PostgreSQL on the same data dir. Same Tauri 2
+# plugin line as tauri 2.13.1 / dialog 2.9.0 in Cargo.lock; no JS API,
+# so no capability entry is needed. Registered first in main().
+tauri-plugin-single-instance = "2"
+
+# Windows-only: WebView2 PrintToPdf for save_pdf. Versions match the
+# copies already in Cargo.lock via wry 0.58.2 (webview2-com 0.39.1,
+# windows-core 0.62.2) so the COM types are the same ones wry hands out.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
