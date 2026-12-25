@@ -766,7 +766,7 @@ button.gm-worker.is-on { background: var(--gm-accent-soft); border-color: var(--
 .gm-a4__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 2px solid #334155; }
 .gm-a4 h1 { margin: 0; font-size: 22px; font-weight: 700; }
 .gm-a4 h2 { margin: 16px 0 6px; font-size: 15px; font-weight: 700; }
-.gm-a4__meta { font-size: 12.5px; color: #475569; line-line-height: 1.8; }
+.gm-a4__meta { font-size: 12.5px; color: #475569; line-height: 1.8; }
 .gm-a4 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .gm-a4 th, .gm-a4 td { padding: 6px 8px; text-align: start; border-bottom: 1px solid #e6e8ea; }
 .gm-a4 .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -6,8 +6,8 @@ import {
   PrintPreview, RepairCard, SectionTitle, SegmentedControl, SelectAddField, SelectField,
   StatCard, StatusBadge, Tabs, TextField, THEME_PALETTES, THEME_STYLES, TimeField,
   Page, InfoChip, ToolButton, Toolbar, UI_DENSITIES, UI_INTERFACES,
-  applyDensity, applyInterface, applyTheme,
-  getDensity, getInterface, getTheme,
+  applyDensity, applyGestures, applyInterface, applyTheme,
+  getDensity, getGestures, getInterface, getTheme,
   type ThemePalette, type ThemeStyle, type UiDensity, type UiInterface,
   WarningConfirmDialog, WeekStrip,
   WorkerChips, WorkerStatementCard, sha256Hex, useToast, type PickedPhoto,
@@ -4256,6 +4256,7 @@ function ThemeChooser() {
   const [theme, setTheme] = useState(getTheme);
   const [density, setDensity] = useState<UiDensity>(getDensity);
   const [ui, setUi] = useState<UiInterface>(getInterface);
+  const [gestures, setGestures] = useState<boolean>(getGestures);
   const pick = (style: ThemeStyle, palette: ThemePalette) => {
     applyTheme(style, palette);
     setTheme({ style, palette });
@@ -4267,6 +4268,10 @@ function ThemeChooser() {
   const pickInterface = (v: UiInterface) => {
     applyInterface(v);
     setUi(v);
+  };
+  const pickGestures = (on: boolean) => {
+    applyGestures(on);
+    setGestures(on);
   };
   return (
     <Card title={T('المظهر')}>
@@ -4320,6 +4325,22 @@ function ThemeChooser() {
             <span className="gm-density-preview" aria-hidden><i /><i /></span>
             <b>{T(d.label)}</b>
             <span className="gm-density-hint">{T(d.hint)}</span>
+          </button>
+        ))}
+      </div>
+      <div className="gm-theme-label">{T('إيماءات اللمس')}</div>
+      <div className="gm-theme-styles" role="radiogroup" aria-label={T('إيماءات اللمس')}>
+        {[
+          { value: true, label: 'مفعّلة', hint: 'سحب النافذة للإغلاق ومسح التبويبات والإشعارات' },
+          { value: false, label: 'معطّلة', hint: 'أزرار فقط، بلا سحب ولا مسح' },
+        ].map(o => (
+          <button key={String(o.value)} type="button" role="radio"
+            aria-checked={gestures === o.value}
+            className={`gm-theme-style gm-density-option${gestures === o.value ? ' is-on' : ''}`}
+            onClick={() => pickGestures(o.value)}>
+            <span className="gm-density-preview" aria-hidden><i /><i /></span>
+            <b>{T(o.label)}</b>
+            <span className="gm-density-hint">{T(o.hint)}</span>
           </button>
         ))}
       </div>

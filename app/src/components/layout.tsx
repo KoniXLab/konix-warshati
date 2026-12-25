@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Button } from './primitives';
 import { Icon } from './icons';
 import { T } from '../i18n';
+import { useHorizontalSwipe, useModalPullDismiss, useSwipeDismissX } from '../hooks/useGestures';
 
 export interface NavItem { id: string; icon: string; label: string; shortLabel?: string; key?: string; }
 
@@ -28,12 +29,13 @@ const navColor = (id: string) => NAV_COLORS[id] ?? { square: '#94A3B8', chip: '#
 
 /** Theme chooser: design style + colour palette, applied via
     data-style / data-palette on <html>, persisted in localStorage. */
-export type ThemeStyle = 'silwane' | 'classic' | 'dark';
+export type ThemeStyle = 'silwane' | 'classic' | 'dark' | 'calm';
 export type ThemePalette = 'blue' | 'green' | 'violet' | 'orange';
 export const THEME_STYLES: { value: ThemeStyle; label: string }[] = [
   { value: 'silwane', label: 'Silwane' },
   { value: 'classic', label: 'كلاسيكي' },
   { value: 'dark', label: 'داكن' },
+  { value: 'calm', label: 'الهادئ' },
 ];
 export const THEME_PALETTES: { value: ThemePalette; label: string; swatch: string }[] = [
   { value: 'blue', label: 'أزرق Silwane', swatch: '#1e3fb0' },
@@ -114,6 +116,21 @@ if (typeof document !== 'undefined') {
   document.documentElement.dataset.interface = getInterface();
 }
 
+/** Touch gestures (modal pull-close, toast swipe, tab swipe): behaviour
+    in every theme/interface, device-local toggle in Settings. */
+export function getGestures(): boolean {
+  try { return localStorage.getItem('gm-gestures') !== 'off'; }
+  catch { return true; }
+}
+export function applyGestures(on: boolean) {
+  document.documentElement.dataset.gestures = on ? 'on' : 'off';
+  try { localStorage.setItem('gm-gestures', on ? 'on' : 'off'); }
+  catch { /* private mode */ }
+}
+if (typeof document !== 'undefined') {
+  document.documentElement.dataset.gestures = getGestures() ? 'on' : 'off';
+}
+
 /** Silwane icon toolbar: rounded coloured icon buttons with labels.
     Screens compose their actions with ToolButton inside Toolbar. */
 export function Toolbar({ children }: { children: ReactNode }) {
@@ -186,6 +203,8 @@ export function AppShell({ nav, active, onNavigate, search, onSearch, searchPlac
      navigation; the sidebar is an icon rail (tooltips = full names),
      expandable for search + names. Mechanic hides the sidebar anyway. */
   const [sideOpen, setSideOpen] = useState(false);
+  const sideSwipe = useHorizontalSwipe(
+    () => setSideOpen(false), () => setSideOpen(false), 48);
   return (
     <div className="gm-shell">
       <div className="gm-chrome" data-tauri-drag-region onDoubleClick={winToggleMaximize}>
@@ -231,7 +250,12 @@ export function AppShell({ nav, active, onNavigate, search, onSearch, searchPlac
         ))}
       </nav>
       <div className="gm-body">
-        <aside className={`gm-sidebar${sideOpen ? ' is-expanded' : ''}`}>
+        {sideOpen && (
+          <div className="gm-sidebar-scrim" aria-hidden="true"
+            onClick={() => setSideOpen(false)} />
+        )}
+        <aside className={`gm-sidebar${sideOpen ? ' is-expanded' : ''}`}
+          {...(sideOpen ? sideSwipe : {})}>
           <button type="button" className="gm-side-toggle"
             aria-expanded={sideOpen}
             aria-label={sideOpen ? T('طي الشريط الجانبي') : T('توسيع الشريط الجانبي')}
@@ -243,6 +267,7 @@ export function AppShell({ nav, active, onNavigate, search, onSearch, searchPlac
             <input type="search" value={search} onChange={e => onSearch(e.target.value)}
               onFocus={() => setSideOpen(true)}
               placeholder={searchPlaceholder} aria-label={searchPlaceholder} />
+            <kbd className="gm-side-search__kbd" dir="ltr" aria-hidden="true">Ctrl+K</kbd>
           </label>
           <nav className="gm-nav" aria-label={T('كل الوحدات')}>
             {nav.map(item => (
@@ -307,8 +332,16 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 export function Tabs<T extends string>({ tabs, value, onChange }: {
   tabs: { value: T; label: string }[]; value: T; onChange: (v: T) => void;
 }) {
+  const step = (delta: number) => {
+    if (tabs.length < 2) return;
+    const cur = tabs.findIndex(t => t.value === value);
+    if (cur < 0) return;
+    const next = tabs[(cur + delta + tabs.length) % tabs.length];
+    if (next) onChange(next.value);
+  };
+  const swipe = useHorizontalSwipe(() => step(1), () => step(-1), 44);
   return (
-    <div role="tablist" className="gm-tabs">
+    <div role="tablist" className="gm-tabs" {...swipe}>
       {tabs.map(t => (
         <button key={t.value} type="button" role="tab" aria-selected={value === t.value}
           className={`gm-tab${value === t.value ? ' is-active' : ''}`}
@@ -324,11 +357,13 @@ export function Modal({ title, subtitle, onClose, actions, wide, xl, children }:
   title: string; subtitle?: string; onClose: () => void; wide?: boolean; xl?: boolean;
   actions?: ReactNode; children: ReactNode;
 }) {
+  const { handleProps, boxStyle } = useModalPullDismiss(onClose);
   return (
     <div className="gm-modal" role="dialog" aria-modal="true" aria-label={title}>
       <button className="gm-modal__backdrop" aria-label={T('إغلاق')} onClick={onClose} tabIndex={-1} />
-      <div className={`gm-modal__box${xl ? ' is-xl' : wide ? ' is-wide' : ''}`}>
-        <div className="gm-modal__head">
+      <div className={`gm-modal__box${xl ? ' is-xl' : wide ? ' is-wide' : ''}`} style={boxStyle}>
+        <div className="gm-modal__grab" aria-hidden="true" {...handleProps} />
+        <div className="gm-modal__head" {...handleProps}>
           <div>
             <h2 className="gm-modal__title">{title}</h2>
             {subtitle && <p className="gm-modal__subtitle">{subtitle}</p>}
@@ -375,8 +410,22 @@ interface Toast { id: number; text: string; tone: 'ok' | 'err' | 'info'; }
 const ToastCtx = createContext<(text: string, tone?: Toast['tone']) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
 
+function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number) => void }) {
+  const { gestureProps, style } = useSwipeDismissX(() => onDismiss(toast.id));
+  return (
+    <div role="status" className={`gm-toast gm-toast--${toast.tone}`}
+      style={style} {...gestureProps}
+      onClick={() => onDismiss(toast.id)}>
+      {toast.text}
+    </div>
+  );
+}
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const dismiss = useCallback((id: number) => {
+    setToasts(t => t.filter(x => x.id !== id));
+  }, []);
   const push = useCallback((text: string, tone: Toast['tone'] = 'info') => {
     const id = Date.now() + Math.random();
     setToasts(t => [...t, { id, text, tone }]);
@@ -387,9 +436,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="gm-toasts">
         {toasts.map(t => (
-          <div key={t.id} role="status" className={`gm-toast gm-toast--${t.tone}`}>
-            {t.text}
-          </div>
+          <ToastItem key={t.id} toast={t} onDismiss={dismiss} />
         ))}
       </div>
     </ToastCtx.Provider>
